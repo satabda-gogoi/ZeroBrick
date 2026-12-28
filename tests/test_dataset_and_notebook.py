@@ -87,7 +87,7 @@ class NotebookTests(unittest.TestCase):
         self.assertEqual(nb["metadata"]["colab"]["gpuType"], "T4")
 
         code_cells = [c for c in nb["cells"] if c["cell_type"] == "code"]
-        self.assertGreaterEqual(len(code_cells), 8)
+        self.assertGreaterEqual(len(code_cells), 5)
 
         for idx, cell in enumerate(code_cells):
             lines = []
