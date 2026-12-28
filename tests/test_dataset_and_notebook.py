@@ -12,7 +12,7 @@ from zerobrick.router_inference import format_router_user_prompt, softmax_with_t
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = REPO_ROOT / "data"
-NOTEBOOK_PATH = REPO_ROOT / "notebooks" / "zerobrick_router_qlora_unsloth.ipynb"
+NOTEBOOKS_DIR = REPO_ROOT / "notebooks"
 VALID_LABELS = {"fast_vision", "reasoning_planner"}
 
 
@@ -81,31 +81,35 @@ class InferenceMathTests(unittest.TestCase):
 
 
 class NotebookTests(unittest.TestCase):
-    def test_notebook_valid_json_and_python_syntax(self) -> None:
-        nb = json.loads(NOTEBOOK_PATH.read_text(encoding="utf-8"))
-        self.assertEqual(nb["nbformat"], 4)
-        self.assertEqual(nb["metadata"]["colab"]["gpuType"], "T4")
+    def test_notebooks_valid_json_and_python_syntax(self) -> None:
+        nb_paths = sorted(NOTEBOOKS_DIR.glob("*.ipynb"))
+        self.assertGreaterEqual(len(nb_paths), 2)
 
-        code_cells = [c for c in nb["cells"] if c["cell_type"] == "code"]
-        self.assertGreaterEqual(len(code_cells), 5)
+        for nb_path in nb_paths:
+            nb = json.loads(nb_path.read_text(encoding="utf-8"))
+            self.assertEqual(nb["nbformat"], 4, f"Unexpected nbformat in {nb_path.name}")
+            self.assertEqual(nb["metadata"]["colab"]["gpuType"], "T4", f"Missing T4 metadata in {nb_path.name}")
 
-        for idx, cell in enumerate(code_cells):
-            lines = []
-            for raw_line in cell["source"]:
-                stripped = raw_line.lstrip()
-                indent = raw_line[: len(raw_line) - len(stripped)]
-                # Skip cell magics, replace shell/line magics with pass to preserve block indentation
-                if stripped.startswith("%%"):
-                    continue
-                if stripped.startswith(("!", "%")):
-                    lines.append(f"{indent}pass\n")
-                    continue
-                lines.append(raw_line)
-            code_src = "".join(lines)
-            try:
-                ast.parse(code_src)
-            except SyntaxError as exc:
-                self.fail(f"SyntaxError in notebook code cell {idx}: {exc}")
+            code_cells = [c for c in nb["cells"] if c["cell_type"] == "code"]
+            self.assertGreaterEqual(len(code_cells), 4, f"Too few code cells in {nb_path.name}")
+
+            for idx, cell in enumerate(code_cells):
+                lines = []
+                for raw_line in cell["source"]:
+                    stripped = raw_line.lstrip()
+                    indent = raw_line[: len(raw_line) - len(stripped)]
+                    # Skip cell magics, replace shell/line magics with pass to preserve block indentation
+                    if stripped.startswith("%%"):
+                        continue
+                    if stripped.startswith(("!", "%")):
+                        lines.append(f"{indent}pass\n")
+                        continue
+                    lines.append(raw_line)
+                code_src = "".join(lines)
+                try:
+                    ast.parse(code_src)
+                except SyntaxError as exc:
+                    self.fail(f"SyntaxError in {nb_path.name} cell {idx}: {exc}")
 
 
 if __name__ == "__main__":

@@ -1,6 +1,11 @@
 # ZeroBrick — Computer-Use Router SLM
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/satabda-gogoi/ZeroBrick/blob/main/notebooks/zerobrick_router_qlora_unsloth.ipynb)
+| Notebook | Purpose | Link |
+| :--- | :--- | :--- |
+| **Train & Eval (Unsloth QLoRA)** | Fine-tune `Qwen3-0.6B` on Colab T4 GPU | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/satabda-gogoi/ZeroBrick/blob/main/notebooks/zerobrick_router_qlora_unsloth.ipynb) |
+| **Host & Real-World Test** | Load [`devsatabda/zerobrick-router-qwen3-0.6b`](https://huggingface.co/devsatabda/zerobrick-router-qwen3-0.6b), stress-test, and expose `POST /route` API | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/satabda-gogoi/ZeroBrick/blob/main/notebooks/zerobrick_router_host_and_test.ipynb) |
+
+**Trained Model on Hugging Face:** https://huggingface.co/devsatabda/zerobrick-router-qwen3-0.6b
 
 **ZeroBrick** is a compact, low-latency **Router SLM** (default: `unsloth/Qwen3-0.6B-unsloth-bnb-4bit`, `enable_thinking=False`) designed for a dual-system **Computer-Use Agent**.
 
@@ -27,7 +32,8 @@ ZeroBrick/
 │   ├── val.jsonl            # Validation & temperature-scaling split
 │   └── test.jsonl           # Held-out evaluation split
 ├── notebooks/
-│   └── zerobrick_router_qlora_unsloth.ipynb   # Google Colab T4 QLoRA notebook
+│   ├── zerobrick_router_qlora_unsloth.ipynb   # Train & eval (Unsloth QLoRA on T4)
+│   └── zerobrick_router_host_and_test.ipynb   # Host HF model & run real-world tests
 ├── scripts/
 │   └── generate_dataset.py  # Reproducible stratified dataset generator
 ├── zerobrick/
@@ -37,12 +43,14 @@ ZeroBrick/
     └── test_dataset_and_notebook.py
 ```
 
-## Google Colab Fine-Tuning (Tesla T4 GPU)
+## Google Colab Notebooks (Tesla T4 GPU)
 
-1. Open the notebook directly in Google Colab:
+1. **Train & Eval:**
    https://colab.research.google.com/github/satabda-gogoi/ZeroBrick/blob/main/notebooks/zerobrick_router_qlora_unsloth.ipynb
-2. Switch runtime to **T4 GPU** (`Runtime -> Change runtime type -> T4 GPU`).
-3. Run all cells — the notebook pulls `data/*.jsonl` directly from this GitHub repo, fine-tunes `Qwen3-0.6B` with Unsloth 4-bit QLoRA (`train_on_responses_only`), fits temperature scaling on `val.jsonl`, evaluates Accuracy / Macro-F1 / ECE on `test.jsonl`, and exports LoRA / merged 16-bit / GGUF weights.
+   Switch runtime to **T4 GPU** and run all cells to pull `data/*.jsonl`, fine-tune `Qwen3-0.6B` with Unsloth 4-bit QLoRA, evaluate on `test.jsonl`, and save/push the adapter.
+2. **Host & Real-World Test:**
+   https://colab.research.google.com/github/satabda-gogoi/ZeroBrick/blob/main/notebooks/zerobrick_router_host_and_test.ipynb
+   Loads `devsatabda/zerobrick-router-qwen3-0.6b`, runs real-world stress tests, and starts a public `POST /route` FastAPI endpoint via Cloudflare Quick Tunnel.
 
 ## Regenerating the Dataset & Running Tests
 
