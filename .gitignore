@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+
+# Training & Checkpoints
+outputs/
+checkpoints/
+wandb/
+huggingface_tokenizers_cache/
+*.safetensors
+*.bin
+*.pt
+*.gguf
+lora_model/
+merged_model/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Environment & OS
+.env
+.DS_Store
+Thumbs.db
