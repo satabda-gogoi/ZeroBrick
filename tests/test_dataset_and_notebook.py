@@ -36,6 +36,7 @@ class DatasetTests(unittest.TestCase):
                 self.assertEqual([m["role"] for m in msgs], ["system", "user", "assistant"])
                 self.assertEqual(msgs[2]["content"], row["label"])
                 self.assertTrue(msgs[1]["content"].strip())
+                self.assertNotIn("visible_ui_hints", msgs[1]["content"])
                 counts[row["label"]] += 1
 
             # Ensure near-50/50 balance in every split
@@ -74,10 +75,10 @@ class InferenceMathTests(unittest.TestCase):
             "Click Export",
             active_app="Adobe Acrobat",
             prev_status="not_visible",
-            visible_ui_hints=["File", "Edit"],
         )
         self.assertIn("prev_status: not_visible", with_state)
-        self.assertIn("visible_ui_hints: File, Edit", with_state)
+        self.assertIn("active_app: Adobe Acrobat", with_state)
+        self.assertNotIn("visible_ui_hints", with_state)
 
 
 class NotebookTests(unittest.TestCase):

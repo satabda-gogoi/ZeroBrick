@@ -53,23 +53,16 @@ def format_router_user_prompt(
     *,
     active_app: str | None = None,
     prev_status: str = "none",
-    visible_ui_hints: Sequence[str] | str = "unknown",
 ) -> str:
-    """Format instruction + optional lightweight GUI state into the trained prompt layout."""
-    has_state = bool(active_app) or prev_status != "none" or visible_ui_hints != "unknown"
+    """Format instruction + optional execution state into the trained prompt layout."""
+    has_state = bool(active_app) or prev_status != "none"
     if not has_state:
         return instruction.strip()
-
-    if isinstance(visible_ui_hints, str):
-        hints_str = visible_ui_hints
-    else:
-        hints_str = ", ".join(visible_ui_hints) if visible_ui_hints else "unknown"
 
     return (
         f"instruction: {instruction.strip()}\n"
         f"active_app: {active_app or 'unknown'}\n"
-        f"prev_status: {prev_status}\n"
-        f"visible_ui_hints: {hints_str}"
+        f"prev_status: {prev_status}"
     )
 
 
@@ -142,14 +135,12 @@ class ZeroBrickRouter:
         *,
         active_app: str | None = None,
         prev_status: str = "none",
-        visible_ui_hints: Sequence[str] | str = "unknown",
     ) -> RouteDecision:
         """Predict route label and calibrated confidence in a single forward pass."""
         user_content = format_router_user_prompt(
             instruction,
             active_app=active_app,
             prev_status=prev_status,
-            visible_ui_hints=visible_ui_hints,
         )
         messages = [
             {"role": "system", "content": SYSTEM_PROMPT},

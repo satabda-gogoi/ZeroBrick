@@ -14,14 +14,14 @@ It routes every incoming GUI step between two specialized execution paths:
 | Route Label (`tool_name`) | Target Model | When Selected |
 | :--- | :--- | :--- |
 | **`fast_vision`** | Low-latency fine-tuned Qwen-VLM clicker (`skyhigh`) + click script | Direct, single-step visible GUI actions (clicking obvious buttons/icons, typing into focused fields, scrolling, simple hotkeys). |
-| **`reasoning_planner`** | Slow Reasoning / Planning Model | Complex multi-step workflows, conditional tasks, buried/nested settings, or immediate escalation when `prev_status` is `not_visible` / `no_screen_change` or the target is missing from `visible_ui_hints`. |
+| **`reasoning_planner`** | Slow Reasoning / Planning Model | Complex multi-step workflows, conditional tasks, buried/nested settings, or immediate escalation when `prev_status` is `not_visible` / `no_screen_change` / `click_missed`. |
 
 ## Why Logprob Confidence + Optional State Metadata?
 
 1. **No Hallucinated Confidence Text:** The SLM generates only the route label (`fast_vision` or `reasoning_planner`). The `confidence` score (`0.0–1.0`) is computed mathematically from the **softmax over candidate token logprobs**, calibrated with **Temperature Scaling** on the validation split (`data/val.jsonl`).
-2. **State-Aware Routing (50/50 Dataset Mix):** Text alone cannot always tell whether a button is currently visible on screen. ZeroBrick trains on both:
-   - **Pure instructions** (`state: unknown`), and
-   - **Lightweight runner state** (`active_app`, `prev_status`, `visible_ui_hints` from fast CPU OCR/UIAutomation).
+2. **Intent + Execution-State Routing (50/50 Dataset Mix):** ZeroBrick leaves visual understanding to the VLM/reasoning models and routes purely on intent and lightweight runner state:
+   - **Pure instructions** (standalone command), and
+   - **Execution state** (`active_app`, `prev_status`: `none` / `not_visible` / `no_screen_change` / `click_missed`).
 
 ## Repository Structure
 
