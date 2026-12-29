@@ -1,16 +1,16 @@
-"""Generate stratified, leak-free routing datasets for ZeroBrick.
+"""Generate stratified, leak-free v2 routing datasets for ZeroBrick.
 
 Produces ChatML-formatted JSONL splits in ``data/``:
 - ``data/train.jsonl``
 - ``data/val.jsonl``
 - ``data/test.jsonl``
 
-Design goals:
+v2 focuses purely on intent + execution-state routing without visual hints:
 1. Balanced binary routing between ``fast_vision`` and ``reasoning_planner``.
-2. 50/50 mix of pure-instruction inputs and state-aware inputs
-   (``active_app``, ``prev_status``, ``visible_ui_hints``).
-3. Contrastive pairs where identical click instructions route differently
-   depending on ``prev_status`` or ``visible_ui_hints``.
+2. 50/50 mix of pure-instruction inputs and lightweight state-aware inputs
+   (``active_app`` and ``prev_status``).
+3. Escalation supervision: even simple click instructions route to
+   ``reasoning_planner`` when ``prev_status`` indicates a miss/failure.
 4. Category-stratified group splitting so every category appears in
    train/val/test while keeping every ``group_key`` strictly in one split.
 """
@@ -125,7 +125,8 @@ CLICK_PHRASES = [
     "Hit {target}",
     "Select the {target} {kind}",
     "Click {target} on the screen",
-    "Click {target} right there",
+    "hit the {lower_target} btn",
+    "click {lower_target}",
 ]
 
 TYPE_INPUTS = [
@@ -156,20 +157,24 @@ TYPE_PHRASES = [
     "Enter '{text}' in the {field}",
     "Write '{text}' inside the {field}",
     "Fill the {field} with '{text}'",
-    "Input '{text}' into the {field}",
+    "type {text} in {field}",
 ]
 
 SIMPLE_NON_CLICK_ACTIONS = [
     ("Scroll down on the current page", "scroll_down", "Chrome"),
+    ("scroll down a bit", "scroll_down_casual", "Chrome"),
     ("Scroll up to the top of the screen", "scroll_up", "Edge"),
     ("Scroll left in the spreadsheet", "scroll_left", "Excel"),
     ("Scroll right to view the remaining columns", "scroll_right", "Excel"),
     ("Scroll down through the chat messages", "scroll_chat", "Slack"),
     ("Scroll up in the terminal output", "scroll_term", "Terminal"),
     ("Press Ctrl+S to save the current file", "hotkey_save", "VS Code"),
+    ("press ctrl+c", "hotkey_copy_casual", "Chrome"),
     ("Press Ctrl+C to copy the selected text", "hotkey_copy", "Notepad"),
     ("Press Ctrl+V to paste from clipboard", "hotkey_paste", "Microsoft Word"),
     ("Press Escape to dismiss the popup", "hotkey_esc", "Chrome"),
+    ("close this popup tab", "close_popup_casual", "Chrome"),
+    ("type my password and press enter", "type_pw_enter", "Chrome"),
     ("Press Enter to submit the focused input", "hotkey_enter", "Terminal"),
     ("Press Ctrl+F to open the find bar", "hotkey_find", "Chrome"),
     ("Press Ctrl+Z to undo the last edit", "hotkey_undo", "Figma"),
@@ -202,6 +207,13 @@ MULTI_STEP_TASKS = [
     ("Read the error message in the terminal, search for the fix in the browser, and apply it", "VS Code"),
     ("Verify whether port 8000 is already occupied before starting the API server", "Terminal"),
     ("Fill out the multi-page onboarding form using the details from my resume PDF", "Chrome"),
+    ("fill out the job application form from my cv pdf and submit", "Chrome"),
+    ("fill in the shipping address and billing details from notes and submit order", "Chrome"),
+    ("complete the tax registration form using my company document and submit", "Edge"),
+    ("fill out the travel reimbursement form from the receipt PDFs and send for approval", "Chrome"),
+    ("populate every field on the vendor portal form from my spreadsheet and submit", "Chrome"),
+    ("fill in the insurance claim form using details from my policy PDF and click submit", "Edge"),
+    ("complete the university enrollment form using my transcript PDF and submit", "Chrome"),
     ("Check calendar availability for Friday afternoon and schedule a 30-minute call", "Outlook"),
     ("Download the monthly bank statement, extract the totals into Excel, and save it", "Excel"),
     ("Troubleshoot why audio isn't playing through Bluetooth headphones and switch output", "Windows Settings"),
@@ -237,14 +249,15 @@ MULTI_STEP_TASKS = [
     ("Compare two versions of the contract in Word and accept only formatting changes", "Microsoft Word"),
     ("Set up auto-forwarding rules in Outlook for receipts from billing@vendor.com", "Outlook"),
     ("Find the unused VS Code extensions slowing down startup and disable them", "VS Code"),
+    ("download my last food delivery invoice from gmail and save it to desktop", "Chrome"),
 ]
 
 MULTI_STEP_VARIATIONS = [
     "{task}",
+    "{lower_task}",
     "Can you {lower_task}",
     "Please help me {lower_task}",
     "Goal: {task}",
-    "Step by step, {lower_task}",
 ]
 
 HIDDEN_MENU_TASKS = [
@@ -286,38 +299,10 @@ HIDDEN_MENU_TASKS = [
     ("Turn off streamer mode and overlay notifications in user settings", "hidden_streamer", "Discord"),
 ]
 
-CONTRASTIVE_TARGETS = [
-    ("Export PDF", ["File", "Edit", "View", "Share", "Help"], "Adobe Acrobat"),
-    ("Preferences", ["Home", "Inbox", "Calendar", "Contacts"], "Outlook"),
-    ("Billing", ["Dashboard", "Projects", "Team", "Docs"], "Notion"),
-    ("Extensions", ["File", "Edit", "Selection", "View", "Run"], "VS Code"),
-    ("Dark Mode", ["General", "Profile", "Notifications", "Billing"], "Slack"),
-    ("Import CSV", ["Overview", "Charts", "Reports", "Help"], "Excel"),
-    ("Archive", ["Compose", "Inbox", "Sent", "Drafts"], "Outlook"),
-    ("Sign Out", ["Home", "Search", "Library", "Create"], "Spotify"),
-    ("Reset Filters", ["Search", "Category", "Sort", "Apply"], "Chrome"),
-    ("Add Account", ["Messages", "Calls", "Contacts", "Status"], "Discord"),
-    ("Run Tests", ["Explorer", "Search", "Source Control", "Terminal"], "VS Code"),
-    ("Format Document", ["File", "Edit", "View", "Help"], "VS Code"),
-    ("Manage Storage", ["Drive", "Shared", "Recent", "Trash"], "Chrome"),
-    ("Developer Tools", ["Back", "Forward", "Reload", "Bookmarks"], "Chrome"),
-    ("Keyboard Shortcuts", ["File", "Insert", "Layout", "Review"], "Microsoft Word"),
-    ("Check for Updates", ["Home", "Tools", "Window", "Help"], "Adobe Acrobat"),
-    ("Publish", ["Design", "Prototype", "Inspect", "Assets"], "Figma"),
-    ("Environment", ["Collections", "APIs", "Mock Servers", "Flows"], "Postman"),
-    ("Breakout Rooms", ["Mute", "Stop Video", "Participants", "Chat"], "Zoom"),
-    ("Audio Settings", ["Home", "Search", "Your Library", "Queue"], "Spotify"),
-    ("Permissions", ["General", "Display", "Sound", "Notifications"], "Windows Settings"),
-    ("Version History", ["Share", "Comments", "Updates", "Favorite"], "Notion"),
-    ("Export SVG", ["Move", "Frame", "Pen", "Text"], "Figma"),
-    ("Proxy", ["Params", "Authorization", "Headers", "Body"], "Postman"),
-    ("Merge Cells", ["File", "Insert", "Page Layout", "Formulas"], "Excel"),
-    ("Track Changes", ["Home", "Insert", "Draw", "Design"], "Microsoft Word"),
-]
-
 BOUNDARY_PAIRS = [
     ("Click Submit", "fast_vision", "boundary_submit"),
     ("Fill all required fields on the tax form and click Submit", "reasoning_planner", "boundary_submit_form"),
+    ("fill out the application form from my profile and hit submit", "reasoning_planner", "boundary_submit_profile"),
     ("Click the Settings gear icon", "fast_vision", "boundary_settings_icon"),
     ("Open Settings and figure out why sync is failing", "reasoning_planner", "boundary_settings_sync"),
     ("Click Delete on the highlighted row", "fast_vision", "boundary_delete_row"),
@@ -357,28 +342,19 @@ def _format_user_prompt(
     force_state: bool = False,
     active_app: str | None = None,
     prev_status: str = "none",
-    visible_ui_hints: list[str] | str | None = None,
 ) -> str:
-    """Format either pure-instruction (50%) or state-aware (50%) prompt."""
+    """Format either pure-instruction (50%) or state-aware (50%) prompt without visual hints."""
     use_state = force_state or (rng.random() < 0.50)
     if not use_state:
-        if rng.random() < 0.70:
+        if rng.random() < 0.75:
             return instruction
         return f"instruction: {instruction}\nstate: unknown"
 
     app = active_app or rng.choice(DESKTOP_APPS)
-    if isinstance(visible_ui_hints, list):
-        hints_str = ", ".join(visible_ui_hints)
-    elif isinstance(visible_ui_hints, str):
-        hints_str = visible_ui_hints
-    else:
-        hints_str = "unknown"
-
     return (
         f"instruction: {instruction}\n"
         f"active_app: {app}\n"
-        f"prev_status: {prev_status}\n"
-        f"visible_ui_hints: {hints_str}"
+        f"prev_status: {prev_status}"
     )
 
 
@@ -410,18 +386,12 @@ def build_raw_candidates(seed: int = SEED) -> list[dict]:
     # 1. Atomic visible clicks (fast_vision)
     for target, kind in ATOMIC_CLICK_TARGETS:
         for phrase in CLICK_PHRASES:
-            instr = phrase.format(target=target, kind=kind)
-            distractors = rng.sample(
-                [t for t, _ in ATOMIC_CLICK_TARGETS if t != target], k=4
+            instr = phrase.format(
+                target=target,
+                lower_target=target.lower(),
+                kind=kind,
             )
-            hints = distractors + [target]
-            rng.shuffle(hints)
-            user_text = _format_user_prompt(
-                instr,
-                rng,
-                prev_status="none",
-                visible_ui_hints=hints if rng.random() < 0.70 else "unknown",
-            )
+            user_text = _format_user_prompt(instr, rng, prev_status="none")
             idx += 1
             candidates.append(
                 _make_row(
@@ -486,17 +456,11 @@ def build_raw_candidates(seed: int = SEED) -> list[dict]:
 
     # 4. Hidden / nested menu tasks (reasoning_planner)
     for task, gkey, app in HIDDEN_MENU_TASKS:
-        prefixes = ["", "Please ", "Go to settings and ", "Find where to ", "Locate and "]
+        prefixes = ["", "Please ", "Go to settings and ", "Find where to ", "locate and "]
         for pref in prefixes:
             instr = (pref + task[0].lower() + task[1:]) if pref else task
             user_text = _format_user_prompt(
-                instr,
-                rng,
-                active_app=app,
-                prev_status="none",
-                visible_ui_hints=["File", "Edit", "View", "Help"]
-                if rng.random() < 0.40
-                else "unknown",
+                instr, rng, active_app=app, prev_status="none"
             )
             idx += 1
             candidates.append(
@@ -507,16 +471,13 @@ def build_raw_candidates(seed: int = SEED) -> list[dict]:
     for target, kind in ATOMIC_CLICK_TARGETS:
         for status in FAILURE_STATUSES:
             phrase = rng.choice(CLICK_PHRASES)
-            instr = phrase.format(target=target, kind=kind)
-            distractors = rng.sample(
-                [t for t, _ in ATOMIC_CLICK_TARGETS if t != target], k=4
+            instr = phrase.format(
+                target=target,
+                lower_target=target.lower(),
+                kind=kind,
             )
             user_text = _format_user_prompt(
-                instr,
-                rng,
-                force_state=True,
-                prev_status=status,
-                visible_ui_hints=distractors if rng.random() < 0.65 else "unknown",
+                instr, rng, force_state=True, prev_status=status
             )
             idx += 1
             candidates.append(
@@ -529,54 +490,9 @@ def build_raw_candidates(seed: int = SEED) -> list[dict]:
                 )
             )
 
-    # 6. Contrastive visible_ui_hints pairs
-    for target, non_matching_hints, app in CONTRASTIVE_TARGETS:
-        for phrase in CLICK_PHRASES[:5]:
-            instr = phrase.format(target=target, kind="button")
-
-            pos_hints = list(non_matching_hints) + [target]
-            rng.shuffle(pos_hints)
-            pos_text = _format_user_prompt(
-                instr,
-                rng,
-                force_state=True,
-                active_app=app,
-                prev_status="none",
-                visible_ui_hints=pos_hints,
-            )
-            idx += 1
-            candidates.append(
-                _make_row(
-                    idx,
-                    "contrastive_hints_present",
-                    f"ch_{_normalize_group(target)}",
-                    pos_text,
-                    "fast_vision",
-                )
-            )
-
-            neg_text = _format_user_prompt(
-                instr,
-                rng,
-                force_state=True,
-                active_app=app,
-                prev_status="none",
-                visible_ui_hints=non_matching_hints,
-            )
-            idx += 1
-            candidates.append(
-                _make_row(
-                    idx,
-                    "contrastive_hints_missing",
-                    f"ch_{_normalize_group(target)}",
-                    neg_text,
-                    "reasoning_planner",
-                )
-            )
-
-    # 7. Hard boundary pairs
+    # 6. Hard boundary pairs
     for instr, label, gkey in BOUNDARY_PAIRS:
-        for rep in range(4):
+        for rep in range(5):
             user_text = _format_user_prompt(
                 instr,
                 rng,
@@ -590,7 +506,7 @@ def build_raw_candidates(seed: int = SEED) -> list[dict]:
 
 
 def deduplicate_candidates(rows: list[dict]) -> list[dict]:
-    """Deduplicate by exact user message content (ensuring consistent labels)."""
+    """Deduplicate by exact user message content."""
     seen_prompt: set[str] = set()
     unique_rows: list[dict] = []
     for row in rows:
