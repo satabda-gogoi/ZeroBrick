@@ -1,0 +1,62 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "zerobrick"
+version = "0.2.0"
+description = "Ultra-low-latency SLM router (Qwen3-0.6B QLoRA) for dual-system computer-use GUI agents."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+authors = [
+    { name = "Satabda Gogoi" },
+]
+keywords = [
+    "slm",
+    "llm-router",
+    "computer-use",
+    "gui-agent",
+    "qwen3",
+    "qlora",
+    "unsloth",
+    "intent-routing",
+    "logprob-calibration",
+    "system-1-system-2",
+    "ai-agents",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = []
+
+[project.optional-dependencies]
+inference = [
+    "torch>=2.2.0",
+    "transformers>=4.51.0",
+    "peft>=0.14.0",
+    "accelerate>=1.0.0",
+    "huggingface_hub>=0.27.0",
+]
+serving = [
+    "fastapi>=0.115.0",
+    "uvicorn>=0.32.0",
+    "pydantic>=2.0.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/satabda-gogoi/ZeroBrick"
+Repository = "https://github.com/satabda-gogoi/ZeroBrick"
+Model = "https://huggingface.co/devsatabda/zerobrick-router-qwen3-0.6b"
+Issues = "https://github.com/satabda-gogoi/ZeroBrick/issues"
+
+[tool.setuptools.packages.find]
+include = ["zerobrick*"]
